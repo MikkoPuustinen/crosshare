@@ -12,9 +12,9 @@ export const slugify = (
     return '';
   }
 
-  let replaceRegex = /[^a-z0-9 ]/g;
+  let replaceRegex = /[^åäöa-z0-9 ]/g;
   if (allowColon) {
-    replaceRegex = /[^a-z0-9 :]/g;
+    replaceRegex = /[^åäöa-z0-9 :]/g;
   }
 
   return value
@@ -92,7 +92,7 @@ export function fnv1a(input: string) {
 }
 
 function normalize(n: string) {
-  return n.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return n.toLowerCase().replace(/[^åäöa-z0-9]/g, '');
 }
 
 export function metaSolutionDigest(soln: string, puzzleId: string): string {

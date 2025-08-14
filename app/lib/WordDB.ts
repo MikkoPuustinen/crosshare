@@ -24,7 +24,7 @@ let dbStatus: DBStatus = DBStatus.uninitialized;
 const STORAGE_KEY = 'db';
 
 const VERSION_KEY = 'db_version';
-const VERSION = '2';
+const VERSION = '3.10';
 
 export const useWordDB = (
   validate?: boolean
@@ -139,6 +139,20 @@ export const rawBuild = (wordlist: [string, number][]): WordDBT => {
         bitmaps[lengthStr + letter + idx.toString()] = bitmap;
       }
     }
+
+    for (let charcode of [ 197, 196, 214 ]) // å,ä,ö
+    {
+        const letter = String.fromCharCode(charcode);
+        for (let idx = 0; idx < length; idx += 1) {
+            const bitmap = BA.zero();
+            wordlist.forEach((word, wordIdx) => {
+            if (word[0][idx] === letter) {
+                BA.setBit(bitmap, wordIdx);
+            }
+            });
+            bitmaps[lengthStr + letter + idx.toString()] = bitmap;
+        }
+    }
   });
 
   return { words: wordsByLength, bitmaps };
@@ -146,7 +160,10 @@ export const rawBuild = (wordlist: [string, number][]): WordDBT => {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const validateAndSet = async (dled: any): Promise<void> => {
+    console.log(dled)
   const validationResult = WordDBV.decode(dled);
+
+  console.log(validationResult);
   if (validationResult._tag === 'Right') {
     console.log('validated');
     wordDB = validationResult.right;
@@ -154,6 +171,8 @@ export const validateAndSet = async (dled: any): Promise<void> => {
     localStorage.setItem(VERSION_KEY, VERSION);
     dbStatus = DBStatus.present;
   } else {
+    console.log("ERROR");
+    console.log(PathReporter.report(validationResult).join(','));
     console.error(PathReporter.report(validationResult).join(','));
     throw new Error('failed to validate');
   }
@@ -172,7 +191,7 @@ export const build = async (wordlist: string): Promise<void> => {
     .map((s) => s.toUpperCase().split(';'))
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-expect-error
-    .filter((s) => !/[^A-Z]/.test(s[0])) /* Filter any words w/ non-letters */
+    .filter((s) => !/[^ÄÖÅA-Z]/.test(s[0])) /* Filter any words w/ non-letters */
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-expect-error
     .map((s): [string, number] => [s[0], parseInt(s[1])]);
